@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2e6c3d">
+  <title>植物病害智能识别</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">植物病害智能识别</p>
+        <h1>上传叶片图片，快速识别病害类型</h1>
+        <p class="intro">选择图片、打开摄像头拍照，或共享浏览器屏幕截取当前画面，系统会自动缩放图像后发送到后端模型进行识别，返回主要病害、置信度、检测框、热力图和处理建议。</p>
+        <div class="hero-tags">
+          <span>自动缩放图片</span>
+          <span>多模型切换</span>
+          <span>摄像头采集</span>
+          <span>实时视频识别</span>
+          <span>屏幕截帧</span>
+          <span>热力图可视化</span>
+        </div>
+      </div>
+      <div class="hero-note">
+        <h2>使用步骤</h2>
+        <ol>
+          <li>先选择一种识别方式，再选择要使用的 AI 模型</li>
+          <li>准备当前要识别的图片或视频画面</li>
+          <li>点击“开始识别”或开启实时识别</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="upload-card card">
+        <div class="card-head">
+          <h2>输入方式</h2>
+          <p>三种方式任选其一，并可切换不同 ONNX 模型进行识别</p>
+        </div>
+
+        <div class="mode-switcher" id="modeSwitcher">
+          <button type="button" class="mode-button active" data-mode="file">文件识别</button>
+          <button type="button" class="mode-button" data-mode="camera">摄像头识别</button>
+          <button type="button" class="mode-button" data-mode="screen">录屏识别</button>
+        </div>
+
+        <div class="model-selector">
+          <label for="modelSelect">AI模型</label>
+          <div class="model-selector-row">
+            <select id="modelSelect"></select>
+            <button id="refreshModelsButton" type="button" class="ghost">刷新模型</button>
+          </div>
+        </div>
+
+        <section id="filePanel" class="input-panel is-active">
+          <div class="card-head compact-head">
+            <h3>上传识别图片</h3>
+            <p>支持 JPG、PNG、WEBP 格式，建议上传清晰叶片图像</p>
+          </div>
+          <label class="upload-box" for="imageInput">
+            <input id="imageInput" type="file" accept="image/*" capture="environment">
+            <div class="upload-placeholder" id="uploadPlaceholder">
+              <span class="upload-icon">+</span>
+              <span class="upload-title">点击选择图片</span>
+              <span class="upload-subtitle">建议上传清晰、完整的叶片照片</span>
+            </div>
+            <img id="previewImage" alt="待识别图片预览" hidden>
+          </label>
+        </section>
+
+        <section id="cameraPanel" class="input-panel camera-panel">
+          <div class="camera-head">
+            <div>
+              <h3>摄像头拍照识别</h3>
+              <p>打开设备摄像头，取一帧当前画面作为识别图片，也可以开启实时视频识别。</p>
+            </div>
+            <span class="camera-badge">实验功能</span>
+          </div>
+          <div class="camera-stage">
+            <video id="cameraPreview" autoplay playsinline muted hidden></video>
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <strong>摄像头未开启</strong>
+              <span>电脑本机用 `http://127.0.0.1:5500` 可直接调用；手机浏览器通常需要 HTTPS，手机上更稳的是点上方文件识别直接调系统相机。</span>
+            </div>
+            <canvas id="cameraCaptureCanvas" hidden></canvas>
+          </div>
+          <div class="camera-actions">
+            <button id="startCameraButton" type="button" class="secondary">打开摄像头</button>
+            <button id="captureCameraButton" type="button" disabled>拍照并作为识别图</button>
+            <button id="startCameraRealtimeButton" type="button" disabled>开始实时识别</button>
+            <button id="stopCameraRealtimeButton" type="button" class="ghost" disabled>停止实时识别</button>
+            <button id="stopCameraButton" type="button" class="ghost" disabled>关闭摄像头</button>
+          </div>
+        </section>
+
+        <section id="screenPanel" class="input-panel screen-panel">
+          <div class="camera-head">
+            <div>
+              <h3>屏幕录制与截帧识别</h3>
+              <p>共享浏览器标签页、窗口或整个屏幕后，可截取当前画面作为识别图片，也可录屏导出并开启实时视频识别。</p>
+            </div>
+            <span class="camera-badge">浏览器能力</span>
+          </div>
+          <div class="camera-stage">
+            <video id="screenPreview" autoplay playsinline muted hidden></video>
+            <div id="screenPlaceholder" class="camera-placeholder">
+              <strong>尚未共享屏幕</strong>
+              <span>点击“共享屏幕”后，从浏览器弹窗里选择需要识别的标签页、窗口或整个桌面。</span>
+            </div>
+            <canvas id="screenCaptureCanvas" hidden></canvas>
+          </div>
+          <div class="camera-actions">
+            <button id="startScreenButton" type="button" class="secondary">共享屏幕</button>
+            <button id="captureScreenButton" type="button" disabled>截取当前画面识别</button>
+            <button id="startScreenRealtimeButton" type="button" disabled>开始实时识别</button>
+            <button id="stopScreenRealtimeButton" type="button" class="ghost" disabled>停止实时识别</button>
+            <button id="startRecordingButton" type="button" disabled>开始录屏</button>
+            <button id="stopRecordingButton" type="button" class="ghost" disabled>停止录屏</button>
+            <button id="stopScreenButton" type="button" class="ghost" disabled>结束共享</button>
+          </div>
+          <a id="recordingDownloadLink" class="download-link" hidden download="screen_recording.webm">下载本次录屏文件</a>
+        </section>
+
+        <div class="actions">
+          <button id="predictButton" type="button">开始识别</button>
+          <button id="resetButton" type="button" class="secondary">重新选择</button>
+        </div>
+      </div>
+
+      <div class="result-card card">
+          <div class="card-head result-head">
+            <div>
+              <h2>识别结果</h2>
+              <p>显示当前识别图片、病害分析结果、热力图和防治建议</p>
+            </div>
+            <button id="pipToggleButton" type="button" class="ghost pip-toggle">打开画中画结果窗</button>
+          </div>
+
+        <div class="status" id="statusText">请选择一种识别方式并准备图片后开始识别。</div>
+
+        <div id="resultSection" class="result" hidden>
+          <div class="result-preview">
+            <div class="preview-head">
+              <p class="section-label">识别图片与可视化结果</p>
+              <div class="view-switcher">
+                <button id="viewBoxesButton" type="button" class="view-button active">检测框</button>
+                <button id="viewHeatmapButton" type="button" class="view-button">热力图</button>
+              </div>
+            </div>
+            <div class="threshold-control result-threshold">
+                <div class="threshold-head">
+                  <span>显示阈值</span>
+                  <strong id="thresholdValue">40%</strong>
+                </div>
+                <input id="thresholdSlider" type="range" min="0" max="100" step="1" value="40">
+                <div class="threshold-marks">
+                  <span>0%</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                  <span>75%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            <div class="image-stage" id="imageStage">
+              <img id="resultImage" alt="识别结果图片">
+              <canvas id="heatmapCanvas"></canvas>
+              <canvas id="overlayCanvas"></canvas>
+            </div>
+            <p class="visual-note" id="visualNote">当前显示检测框视图，用于标出模型识别到的重点区域。</p>
+          </div>
+
+          <div class="result-main">
+            <p class="section-label">主要识别结果</p>
+            <h3 id="resultLabel">-</h3>
+            <p id="resultEnglish" class="result-english">英文标签: -</p>
+            <div class="result-meta">
+              <div class="meta-item">
+                <span>识别置信度</span>
+                <strong id="resultConfidence">-</strong>
+              </div>
+              <div class="meta-item">
+                <span>图片文件名</span>
+                <strong id="resultFilename">-</strong>
+              </div>
+              <div class="meta-item">
+                <span>当前AI模型</span>
+                <strong id="resultModelName">-</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-card">
+              <p class="section-label">病害说明</p>
+              <h4 id="diseaseSummaryTitle">待识别</h4>
+              <p id="diseaseSummaryText">识别后将在这里显示病害的中文说明。</p>
+            </div>
+            <div class="info-card">
+              <p class="section-label">处理建议</p>
+              <ul id="adviceList" class="advice-list">
+                <li>识别后将在这里显示处理建议。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="result-list">
+            <p class="section-label">候选识别结果</p>
+            <ul id="topPredictions"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
